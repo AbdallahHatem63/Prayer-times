@@ -1,15 +1,12 @@
 /* Service worker لموقع مواقيت الصلاة */
-const CACHE = 'prayer-times-v1';
+const CACHE = 'prayer-times-v2';
 
 const CORE = [
     './',
     'index.html',
     'manifest.json',
-    'azan.mp3',
     'image.png',
-    'image_1.png',
-    'icon-192.png',
-    'icon-512.png'
+    'image_1.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +30,7 @@ function cacheFirst(request) {
     return caches.match(request).then((hit) => {
         if (hit) return hit;
         return fetch(request).then((res) => {
-            if (res && res.ok) {
+            if (res && (res.ok || res.type === 'opaque')) {
                 const copy = res.clone();
                 caches.open(CACHE).then((c) => c.put(request, copy)).catch(() => {});
             }
@@ -75,6 +72,12 @@ self.addEventListener('fetch', (event) => {
 
     // الخطوط
     if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+        event.respondWith(cacheFirst(request));
+        return;
+    }
+
+    // ملف صوت الأذان (عشان يشتغل بدون إنترنت بعد أول تحميل)
+    if (url.hostname.indexOf('islamcan.com') > -1) {
         event.respondWith(cacheFirst(request));
         return;
     }
