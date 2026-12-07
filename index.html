@@ -156,8 +156,7 @@
         <noscript><p style="margin-top:20px">الموقع محتاج تفعيل الجافاسكريبت في المتصفح.</p></noscript>
     </div>
 
-    <audio id="sound-azan" src="azan.mp3" preload="metadata"></audio>
-    <audio id="sound-cannon" preload="none"></audio>
+    <audio id="sound-azan" src="https://www.islamcan.com/audio/adhan/azan1.mp3" preload="metadata"></audio>
 
 <script>
 (function () {
@@ -330,7 +329,6 @@
 
         renderPrayers();
         renderHijri();
-        ensureCannon();
 
         if (fromCache) {
             setStatus('بدون اتصال — آخر تحديث ' + clockStr(data.savedAt, state.tz) + ' (' + data.dateKey + ')');
@@ -396,49 +394,85 @@
 
     /* ---------- الصوت ---------- */
 
+    var audioCtx = null;
+
     function isRamadan() {
         return !!(state.hijri && state.hijri.month && Number(state.hijri.month.number) === 9);
     }
 
-    function ensureCannon() {
-        var cannon = $('sound-cannon');
-        if (isRamadan()) {
-            if (!cannon.getAttribute('src')) {
-                cannon.src = 'cannon.mp3';
-                cannon.load();
-            }
-        } else if (cannon.getAttribute('src')) {
-            cannon.removeAttribute('src');
-            cannon.load();
-        }
+    function ensureAudioContext() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+        return audioCtx;
     }
 
-    function tryPlay(el) {
-        if (!el) return;
+    // صوت المدفع بيتولّد في المتصفح (مفيش ملف بيتحمّل)، وبيشتغل في رمضان بس
+    function playCannon() {
+        var ctx = ensureAudioContext();
+        if (!ctx) return;
         try {
-            el.currentTime = 0;
-            var p = el.play();
+            var t0 = ctx.currentTime;
+
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(130, t0);
+            osc.frequency.exponentialRampToValueAtTime(36, t0 + 0.6);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.9, t0 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.3);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 2.4);
+
+            var len = Math.floor(ctx.sampleRate * 1.1);
+            var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+            var data = buffer.getChannelData(0);
+            for (var i = 0; i < len; i++) {
+                var k = i / len;
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 3);
+            }
+            var noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+            var lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass';
+            lp.frequency.setValueAtTime(1400, t0);
+            lp.frequency.exponentialRampToValueAtTime(200, t0 + 0.9);
+            var noiseGain = ctx.createGain();
+            noiseGain.gain.value = 0.45;
+            noise.connect(lp);
+            lp.connect(noiseGain);
+            noiseGain.connect(ctx.destination);
+            noise.start(t0);
+        } catch (e) { /* المتصفح مش داعم أو الصوت متقفل */ }
+    }
+
+    function playAdhan() {
+        var adhan = $('sound-azan');
+        try {
+            adhan.currentTime = 0;
+            var p = adhan.play();
             if (p && p.catch) p.catch(function () {});
         } catch (e) { /* المتصفح رفض التشغيل */ }
     }
 
     function onPrayerStarted(key) {
         if (!state.audioEnabled) return;
-        var adhan = $('sound-azan');
-        var cannon = $('sound-cannon');
-
-        if (key === 'Maghrib' && isRamadan() && cannon.getAttribute('src')) {
-            tryPlay(cannon);
-            setTimeout(function () { tryPlay(adhan); }, 4000);
+        if (key === 'Maghrib' && isRamadan()) {
+            playCannon();
+            setTimeout(playAdhan, 4000);
         } else {
-            tryPlay(adhan);
+            playAdhan();
         }
     }
 
     $('audio-unlock').addEventListener('click', function () {
         var btn = this;
         state.audioEnabled = true;
-        ensureCannon();
+        ensureAudioContext();
 
         var adhan = $('sound-azan');
         adhan.volume = 0;
