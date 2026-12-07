@@ -1,134 +1,753 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="مواقيت الصلاة الدقيقة لمدينة بدر والقاهرة مع عداد تنازلي وصوت الأذان والمدفع">
-    <meta name="keywords" content="مواقيت الصلاة, مدينة بدر, أذان المغرب, موعد الأذان, صلاة العشاء, توقيت الصلاه">
-    <title>مواقيت الصلاة </title>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;500;800&display=swap" rel="stylesheet">
-    <link rel="icon" href="image.png">
-    <style>
-        :root { --gold: #d4af37; --glass: rgba(255, 255, 255, 0.1); }
-        body {
-    margin: 0;
-    padding: 0;
-    font-family: 'Tajawal', sans-serif;
-    /* التعديل هنا لتركيب الصورة كخلفية خرافية ومثبتة */
-    background: radial-gradient(circle at center, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.9) 100%),
-                url('image_1.png');
-    background-size: cover; /* عشان الصورة تغطي الشاشة كلها */
-    background-position: center center; /* سنترة الصورة */
-    background-repeat: no-repeat; /* ما تكررش الصورة */
-    background-attachment: fixed; /* الخلفية تكون ثابتة والكلام بيتحرك عليها */
-    
-    color: white;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    overflow-x: hidden;
-}
-        .container { max-width: 800px; width: 90%; text-align: center; padding: 40px 20px; }
-        h1 { font-family: 'Amiri', serif; font-size: 3rem; color: var(--gold); text-shadow: 0 0 15px rgba(212, 175, 55, 0.5); }
-        .timer-card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 20px; padding: 30px; margin: 20px 0; }
-        #countdown { font-size: 4rem; font-weight: 800; color: white; margin: 10px 0; }
-        .prayer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; }
-        .prayer-box { background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 15px; border-bottom: 3px solid transparent; }
-        .prayer-box.active { border-bottom: 3px solid var(--gold); background: rgba(212, 175, 55, 0.1); }
-        #audio-unlock { background: var(--gold); color: black; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; font-weight: bold; margin-bottom: 20px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="مواقيت الصلاة الدقيقة مع عداد تنازلي وصوت الأذان، تحديد المدينة أو الموقع الحالي، وحالة الطقس. تعمل بدون إنترنت.">
+<title>مواقيت الصلاة والأذان</title>
+<link rel="icon" href="image.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;500;800&display=swap" rel="stylesheet">
+<style>
+    :root { --gold: #d4af37; --glass: rgba(255, 255, 255, 0.1); }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        background: radial-gradient(circle at center, rgba(30, 41, 59, 0.4) 0%, rgba(15, 23, 42, 0.9) 100%),
+                    url('image_1.png');
+        background-size: cover;
+        background-position: center center;
+        background-repeat: no-repeat;
+        background-attachment: fixed;
+        color: white;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        overflow-x: hidden;
+    }
+    .container { max-width: 800px; width: 90%; text-align: center; padding: 30px 20px 60px; }
+    h1 { font-family: 'Amiri', serif; font-size: 3rem; color: var(--gold); text-shadow: 0 0 15px rgba(212, 175, 55, 0.5); margin: 0 0 6px; }
+    #hijri-date { font-size: 1.1rem; opacity: .9; min-height: 1.4em; }
+    #status-line { font-size: .85rem; opacity: .7; margin-top: 4px; min-height: 1.2em; }
+    #audio-unlock { background: var(--gold); color: black; border: none; padding: 12px 25px; border-radius: 50px; cursor: pointer; font-weight: bold; margin-bottom: 20px; font-family: inherit; font-size: 1rem; }
+    .timer-card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 20px; padding: 30px; margin: 20px 0; }
+    #countdown { font-size: 4rem; font-weight: 800; color: white; margin: 10px 0; font-variant-numeric: tabular-nums; }
+    .prayer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 15px; }
+    .prayer-box { background: rgba(255, 255, 255, 0.05); padding: 15px; border-radius: 15px; border-bottom: 3px solid transparent; }
+    .prayer-box.active { border-bottom: 3px solid var(--gold); background: rgba(212, 175, 55, 0.1); }
+
+    /* شريط الحالة والخطأ */
+    .error-box { background: rgba(220, 38, 38, .15); border: 1px solid rgba(248, 113, 113, .5); border-radius: 16px; padding: 18px; margin: 16px 0; }
+    .error-box p { margin: 0 0 12px; line-height: 1.6; }
+    .btn-gold { background: var(--gold); color: #000; border: none; padding: 10px 22px; border-radius: 50px; cursor: pointer; font-weight: bold; font-family: inherit; font-size: 1rem; }
+    .btn-ghost { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(212,175,55,.4); padding: 10px 18px; border-radius: 50px; cursor: pointer; font-family: inherit; font-size: .95rem; }
+
+    /* اختيار المدينة */
+    .loc-card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 4px 16px; margin: 10px 0 4px; text-align: right; }
+    .loc-card > summary { cursor: pointer; padding: 12px 0; font-weight: 500; color: var(--gold); list-style: none; }
+    .loc-card > summary::-webkit-details-marker { display: none; }
+    .loc-card > summary::after { content: '⌄'; float: left; opacity: .7; }
+    .loc-card[open] > summary::after { content: '⌃'; }
+    .loc-body { padding-bottom: 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .row > select, .row > input {
+        flex: 1 1 140px; min-width: 0; padding: 10px 12px; border-radius: 10px;
+        border: 1px solid rgba(255,255,255,.2); background: rgba(15,23,42,.6); color: #fff;
+        font-family: inherit; font-size: .95rem;
+    }
+    .row > input::placeholder { color: rgba(255,255,255,.45); }
+    #city-results { display: flex; flex-direction: column; gap: 6px; }
+    #city-results button {
+        text-align: right; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+        color: #fff; padding: 10px 12px; border-radius: 10px; cursor: pointer; font-family: inherit; font-size: .95rem;
+    }
+    #city-results button:hover { background: rgba(212,175,55,.15); }
+    .loc-note { font-size: .82rem; opacity: .75; margin-top: 6px; line-height: 1.5; }
+    .method-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .9rem; }
+    .method-row select { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.2); background: rgba(15,23,42,.6); color: #fff; font-family: inherit; }
+
+    /* الطقس */
+    .weather-card { background: var(--glass); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.12); border-radius: 20px; padding: 22px; margin: 24px 0 0; }
+    .weather-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; opacity: .8; margin-bottom: 12px; }
+    .weather-now { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .w-temp { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .w-temp span { font-size: 1.2rem; font-weight: 400; opacity: .7; }
+    .w-desc { font-size: 1.15rem; }
+    .w-desc .w-icon { font-size: 1.6rem; vertical-align: middle; }
+    .w-meta { font-size: .85rem; opacity: .75; margin-top: 6px; }
+    .w-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+    .w-day { background: rgba(255,255,255,.05); border-radius: 12px; padding: 10px 6px; font-size: .9rem; }
+    .w-day .d-name { opacity: .8; font-size: .8rem; }
+    .w-day .d-icon { font-size: 1.4rem; display: block; margin: 4px 0; }
+    .w-day .d-temp { font-weight: 700; }
+    .w-day .d-temp small { font-weight: 400; opacity: .6; }
+
+    @media (max-width: 480px) {
+        h1 { font-size: 2rem; }
+        #countdown { font-size: 2.8rem; }
+        .timer-card { padding: 20px; }
+        .container { padding: 20px 14px 40px; }
+        .weather-now { justify-content: center; text-align: center; }
+        .prayer-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .prayer-box { padding: 12px 6px; font-size: .95rem; }
+        .w-days { gap: 6px; }
+    }
+</style>
 </head>
 <body>
     <div class="container">
         <button id="audio-unlock">🔔 اضغط هنا لتفعيل الصوت (هام جداً)</button>
-        <h1 id="city-name">الاذان بتوقيت القاهرة</h1>
+        <h1 id="city-name">الأذان بتوقيت القاهرة</h1>
         <div id="hijri-date"></div>
-        
+        <div id="status-line"></div>
+
+        <details class="loc-card">
+            <summary>تغيير المدينة وطريقة الحساب</summary>
+            <div class="loc-body">
+                <div class="row">
+                    <button class="btn-ghost" id="geo-btn" type="button">📍 استخدم موقعي الحالي</button>
+                    <select id="country-select" aria-label="الدولة"></select>
+                </div>
+                <div class="row">
+                    <input id="city-input" type="search" placeholder="ابحث عن مدينة…" autocomplete="off" aria-label="اسم المدينة">
+                    <button class="btn-gold" id="city-search-btn" type="button">بحث</button>
+                </div>
+                <div id="city-results"></div>
+                <div class="loc-note" id="loc-note"></div>
+                <div class="method-row">
+                    <label for="method-select">طريقة الحساب</label>
+                    <select id="method-select" aria-label="طريقة الحساب"></select>
+                </div>
+            </div>
+        </details>
+
         <div class="timer-card">
             <div id="next-prayer-text" style="color: var(--gold); font-size: 1.5rem;">جاري الحساب...</div>
-            <div id="countdown">00:00:00</div>
+            <div id="countdown">--:--:--</div>
+        </div>
+
+        <div class="error-box" id="error-box" hidden>
+            <p id="error-text">تعذر جلب المواقيت.</p>
+            <button class="btn-gold" id="retry-btn" type="button">حاول تاني</button>
         </div>
 
         <div class="prayer-grid" id="prayer-list"></div>
+
+        <section class="weather-card" id="weather-card" hidden>
+            <div class="weather-head">
+                <span id="weather-city"></span>
+                <span id="weather-updated"></span>
+            </div>
+            <div class="weather-now">
+                <div class="w-temp"><span id="w-temp">--</span><span>°</span></div>
+                <div>
+                    <div class="w-desc"><span class="w-icon" id="w-icon">🌡️</span> <span id="w-desc-text"></span></div>
+                    <div class="w-meta" id="w-meta"></div>
+                </div>
+            </div>
+            <div class="w-days" id="w-days"></div>
+        </section>
+
+        <noscript><p style="margin-top:20px">الموقع محتاج تفعيل الجافاسكريبت في المتصفح.</p></noscript>
     </div>
 
-    <audio id="sound-cannon" src="https://www.soundjay.com/explosion/explosion-01.mp3"></audio>
-    <audio id="sound-azan" src="https://www.islamcan.com/audio/adhan/azan1.mp3"></audio>
+    <audio id="sound-azan" src="azan.mp3" preload="metadata"></audio>
+    <audio id="sound-cannon" preload="none"></audio>
 
-    <script>
-        let prayers = {};
-        let audioEnabled = false;
+<script>
+(function () {
+    'use strict';
 
-        document.getElementById('audio-unlock').onclick = function() {
-            audioEnabled = true;
-            this.innerText = "✅ تم تفعيل الصوت";
-            this.style.background = "#22c55e";
-            this.style.color = "white";
-            setTimeout(() => this.style.display = 'none', 1000);
+    var $ = function (id) { return document.getElementById(id); };
+
+    var PRAYER_NAMES = { Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' };
+    var ORDER = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+    var LS_LOC = 'pt_location_v2';
+    var LS_TIMES = 'pt_times_v2';
+    var LS_WEATHER = 'pt_weather_v2';
+
+    var DEFAULT_LOC = {
+        lat: 30.0444, lon: 31.2357, label: 'القاهرة', country: 'مصر',
+        cc: 'EG', tz: 'Africa/Cairo', method: 5
+    };
+
+    var METHODS = [
+        [3, 'رابطة العالم الإسلامي'],
+        [5, 'الهيئة المصرية العامة للمساحة'],
+        [4, 'أم القرى - مكة المكرمة'],
+        [2, 'الجمعية الإسلامية لأمريكا الشمالية'],
+        [1, 'جامعة العلوم الإسلامية بكراتشي'],
+        [8, 'دول الخليج'],
+        [9, 'الكويت'],
+        [10, 'قطر'],
+        [16, 'دبي'],
+        [23, 'وزارة الأوقاف الأردنية'],
+        [18, 'تونس'],
+        [19, 'الجزائر'],
+        [21, 'المغرب'],
+        [13, 'الشؤون الدينية التركية'],
+        [17, 'ماليزيا (جاكيم)'],
+        [20, 'إندونيسيا'],
+        [11, 'سنغافورة'],
+        [12, 'اتحاد المنظمات الإسلامية بفرنسا'],
+        [7, 'معهد الجيوفيزياء بجامعة طهران'],
+        [15, 'لجنة رؤية الهلال'],
+        [14, 'الإدارة الروحية لمسلمي روسيا'],
+        [0, 'الشيعة الإثنا عشرية']
+    ];
+
+    var COUNTRIES = [
+        ['', 'كل الدول'], ['EG', 'مصر'], ['SA', 'السعودية'], ['AE', 'الإمارات'], ['KW', 'الكويت'],
+        ['QA', 'قطر'], ['BH', 'البحرين'], ['OM', 'عمان'], ['YE', 'اليمن'], ['JO', 'الأردن'],
+        ['PS', 'فلسطين'], ['LB', 'لبنان'], ['SY', 'سوريا'], ['IQ', 'العراق'], ['LY', 'ليبيا'],
+        ['TN', 'تونس'], ['DZ', 'الجزائر'], ['MA', 'المغرب'], ['SD', 'السودان'], ['MR', 'موريتانيا'],
+        ['SO', 'الصومال'], ['DJ', 'جيبوتي'], ['KM', 'جزر القمر'], ['TR', 'تركيا'], ['PK', 'باكستان'],
+        ['IN', 'الهند'], ['BD', 'بنغلاديش'], ['AF', 'أفغانستان'], ['ID', 'إندونيسيا'], ['MY', 'ماليزيا'],
+        ['SG', 'سنغافورة'], ['BN', 'بروناي'], ['IR', 'إيران'], ['US', 'الولايات المتحدة'], ['CA', 'كندا'],
+        ['GB', 'بريطانيا'], ['FR', 'فرنسا'], ['DE', 'ألمانيا'], ['IT', 'إيطاليا'], ['ES', 'إسبانيا'],
+        ['NL', 'هولندا'], ['BE', 'بلجيكا'], ['SE', 'السويد'], ['NO', 'النرويج'], ['DK', 'الدنمارك'],
+        ['CH', 'سويسرا'], ['AT', 'النمسا'], ['RU', 'روسيا'], ['UA', 'أوكرانيا'], ['GR', 'اليونان'],
+        ['PT', 'البرتغال'], ['IE', 'أيرلندا'], ['AU', 'أستراليا'], ['NZ', 'نيوزيلندا'], ['JP', 'اليابان'],
+        ['KR', 'كوريا الجنوبية'], ['CN', 'الصين'], ['ZA', 'جنوب أفريقيا'], ['NG', 'نيجيريا'],
+        ['KE', 'كينيا'], ['ET', 'إثيوبيا'], ['BR', 'البرازيل'], ['AR', 'الأرجنتين'], ['MX', 'المكسيك']
+    ];
+
+    var COUNTRY_METHOD = {
+        EG: 5, SA: 4, AE: 8, BH: 8, OM: 8, YE: 8, KW: 9, QA: 10, JO: 23,
+        TN: 18, DZ: 19, MA: 21, TR: 13, PK: 1, IN: 1, BD: 1, AF: 1,
+        ID: 20, MY: 17, SG: 11, BN: 11, IR: 7, US: 2, CA: 2, RU: 14, FR: 12
+    };
+
+    var WMO = {
+        0: ['صحو', '☀️'], 1: ['صحو غالبًا', '🌤️'], 2: ['غائم جزئيًا', '⛅'], 3: ['غائم', '☁️'],
+        45: ['شبورة', '🌫️'], 48: ['شبورة متجمدة', '🌫️'],
+        51: ['رذاذ خفيف', '🌦️'], 53: ['رذاذ', '🌦️'], 55: ['رذاذ كثيف', '🌦️'],
+        56: ['رذاذ متجمد', '🌧️'], 57: ['رذاذ متجمد كثيف', '🌧️'],
+        61: ['مطر خفيف', '🌦️'], 63: ['مطر', '🌧️'], 65: ['مطر غزير', '🌧️'],
+        66: ['مطر متجمد', '🌧️'], 67: ['مطر متجمد غزير', '🌧️'],
+        71: ['ثلج خفيف', '🌨️'], 73: ['ثلج', '🌨️'], 75: ['ثلج كثيف', '❄️'], 77: ['حبيبات ثلج', '🌨️'],
+        80: ['زخات مطر خفيفة', '🌦️'], 81: ['زخات مطر', '🌧️'], 82: ['زخات مطر غزيرة', '⛈️'],
+        85: ['زخات ثلج', '🌨️'], 86: ['زخات ثلج كثيفة', '❄️'],
+        95: ['عاصفة رعدية', '⛈️'], 96: ['عاصفة رعدية مع برق', '⛈️'], 99: ['عاصفة رعدية شديدة', '⛈️']
+    };
+
+    var state = {
+        loc: null,
+        timings: null,
+        hijri: null,
+        tz: 'Africa/Cairo',
+        dateKey: null,
+        audioEnabled: false,
+        prevNext: null,
+        countryFilter: ''
+    };
+
+    /* ---------- أدوات مساعدة ---------- */
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function readLS(key) {
+        try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+        catch (e) { return null; }
+    }
+    function saveLS(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* التخزين ممتلئ أو ممنوع */ }
+    }
+
+    function tzParts(tz, date) {
+        var fmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: tz || 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+        });
+        var out = {};
+        fmt.formatToParts(date || new Date()).forEach(function (p) { out[p.type] = p.value; });
+        if (out.hour === '24') out.hour = '00';
+        return out;
+    }
+
+    function cityDateKey(tz) {
+        var p = tzParts(tz);
+        return p.year + '-' + p.month + '-' + p.day;
+    }
+
+    function citySeconds(tz) {
+        var p = tzParts(tz);
+        return (+p.hour) * 3600 + (+p.minute) * 60 + (+p.second);
+    }
+
+    function clockStr(ts, tz) {
+        var p = tzParts(tz, new Date(ts));
+        return p.hour + ':' + p.minute;
+    }
+
+    function cleanTime(t) { return String(t).split(' ')[0]; }
+
+    function toSeconds(t) {
+        var parts = cleanTime(t).split(':');
+        return (+parts[0]) * 3600 + (+parts[1]) * 60;
+    }
+
+    function fmtDuration(sec) {
+        if (sec < 0) sec = 0;
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = Math.floor(sec % 60);
+        return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+    }
+
+    function setStatus(text) { $('status-line').textContent = text || ''; }
+
+    function showError(msg) {
+        $('error-text').textContent = msg;
+        $('error-box').hidden = false;
+    }
+    function hideError() { $('error-box').hidden = true; }
+
+    function fetchJson(url, ms) {
+        var ctrl = new AbortController();
+        var timer = setTimeout(function () { ctrl.abort(); }, ms || 15000);
+        return fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+            .then(function (res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .finally(function () { clearTimeout(timer); });
+    }
+
+    /* ---------- المواقيت ---------- */
+
+    function applyTimes(data, dateKey, fromCache) {
+        state.timings = data.timings;
+        state.hijri = data.hijri || null;
+        state.tz = data.timezone || (state.loc && state.loc.tz) || 'Africa/Cairo';
+        state.dateKey = dateKey;
+
+        renderPrayers();
+        renderHijri();
+        ensureCannon();
+
+        if (fromCache) {
+            setStatus('بدون اتصال — آخر تحديث ' + clockStr(data.savedAt, state.tz) + ' (' + data.dateKey + ')');
+        } else {
+            setStatus('آخر تحديث ' + clockStr(Date.now(), state.tz));
+        }
+    }
+
+    function renderHijri() {
+        var h = state.hijri;
+        if (!h) { $('hijri-date').textContent = ''; return; }
+        var parts = [h.day, h.month && h.month.ar, h.year].filter(Boolean);
+        $('hijri-date').textContent = parts.join(' ') + ' هـ';
+    }
+
+    function renderPrayers() {
+        var html = '';
+        ORDER.forEach(function (k) {
+            var t = state.timings[k] ? cleanTime(state.timings[k]) : '--:--';
+            html += '<div class="prayer-box" id="card-' + k + '">' +
+                '<div>' + PRAYER_NAMES[k] + '</div>' +
+                '<div style="font-weight:bold; font-size:1.2rem; color:var(--gold)">' + t + '</div></div>';
+        });
+        $('prayer-list').innerHTML = html;
+    }
+
+    function loadTimes() {
+        var loc = state.loc;
+        var key = cityDateKey(loc.tz);
+        var bits = key.split('-');
+        var url = 'https://api.aladhan.com/v1/timings/' + bits[2] + '-' + bits[1] + '-' + bits[0] +
+            '?latitude=' + loc.lat + '&longitude=' + loc.lon + '&method=' + loc.method;
+
+        setStatus('جاري تحديث المواقيت…');
+
+        return fetchJson(url, 15000).then(function (payload) {
+            if (!payload || !payload.data || !payload.data.timings) throw new Error('بيانات غير مكتملة');
+            var d = payload.data;
+            var normalized = {
+                timings: d.timings,
+                hijri: d.date && d.date.hijri ? d.date.hijri : null,
+                timezone: (d.meta && d.meta.timezone) || loc.tz,
+                dateKey: key,
+                savedAt: Date.now()
+            };
+            saveLS(LS_TIMES, normalized);
+            applyTimes(normalized, key, false);
+            hideError();
+        }).catch(function () {
+            var cached = readLS(LS_TIMES);
+            if (cached && cached.timings) {
+                applyTimes(cached, cached.dateKey, true);
+                showError('مش قادرين نجيب مواقيت جديدة دلوقتي — دي آخر مواقيت محفوظة، ولسه العداد شغال عليها.');
+            } else {
+                state.timings = null;
+                $('next-prayer-text').textContent = 'المواقيت مش متاحة دلوقتي';
+                $('countdown').textContent = '--:--:--';
+                setStatus('');
+                showError('تعذر الاتصال بخدمة المواقيت. اتأكد من اتصالك بالإنترنت وحاول تاني.');
+            }
+        });
+    }
+
+    /* ---------- الصوت ---------- */
+
+    function isRamadan() {
+        return !!(state.hijri && state.hijri.month && Number(state.hijri.month.number) === 9);
+    }
+
+    function ensureCannon() {
+        var cannon = $('sound-cannon');
+        if (isRamadan()) {
+            if (!cannon.getAttribute('src')) {
+                cannon.src = 'cannon.mp3';
+                cannon.load();
+            }
+        } else if (cannon.getAttribute('src')) {
+            cannon.removeAttribute('src');
+            cannon.load();
+        }
+    }
+
+    function tryPlay(el) {
+        if (!el) return;
+        try {
+            el.currentTime = 0;
+            var p = el.play();
+            if (p && p.catch) p.catch(function () {});
+        } catch (e) { /* المتصفح رفض التشغيل */ }
+    }
+
+    function onPrayerStarted(key) {
+        if (!state.audioEnabled) return;
+        var adhan = $('sound-azan');
+        var cannon = $('sound-cannon');
+
+        if (key === 'Maghrib' && isRamadan() && cannon.getAttribute('src')) {
+            tryPlay(cannon);
+            setTimeout(function () { tryPlay(adhan); }, 4000);
+        } else {
+            tryPlay(adhan);
+        }
+    }
+
+    $('audio-unlock').addEventListener('click', function () {
+        var btn = this;
+        state.audioEnabled = true;
+        ensureCannon();
+
+        var adhan = $('sound-azan');
+        adhan.volume = 0;
+        var p = adhan.play();
+        if (p && p.then) {
+            p.then(function () { adhan.pause(); adhan.currentTime = 0; adhan.volume = 1; })
+             .catch(function () { adhan.volume = 1; });
+        } else {
+            adhan.volume = 1;
+        }
+
+        btn.innerText = '✅ تم تفعيل الصوت';
+        btn.style.background = '#22c55e';
+        btn.style.color = 'white';
+        setTimeout(function () { btn.style.display = 'none'; }, 1200);
+    });
+
+    /* ---------- العداد ---------- */
+
+    function tick() {
+        if (!state.timings) return;
+
+        var nowSec = citySeconds(state.tz);
+        var nextKey = null, nextSec = null;
+
+        for (var i = 0; i < ORDER.length; i++) {
+            var s = toSeconds(state.timings[ORDER[i]]);
+            if (s > nowSec) { nextKey = ORDER[i]; nextSec = s; break; }
+        }
+        if (!nextKey) {
+            nextKey = 'Fajr';
+            nextSec = toSeconds(state.timings.Fajr) + 86400;
+        }
+
+        document.querySelectorAll('.prayer-box').forEach(function (b) { b.classList.remove('active'); });
+        var card = $('card-' + nextKey);
+        if (card) card.classList.add('active');
+
+        $('countdown').textContent = fmtDuration(nextSec - nowSec);
+        $('next-prayer-text').textContent = 'باقي على صلاة ' + PRAYER_NAMES[nextKey];
+
+        if (state.prevNext && state.prevNext !== nextKey) {
+            onPrayerStarted(state.prevNext);
+        }
+        state.prevNext = nextKey;
+
+        if (cityDateKey(state.tz) !== state.dateKey) {
+            refreshAll();
+        }
+    }
+
+    /* ---------- الطقس ---------- */
+
+    function weatherInfo(code) {
+        return WMO[code] || ['—', '🌡️'];
+    }
+
+    function dayName(dateStr) {
+        var d = new Date(dateStr + 'T00:00:00Z');
+        return new Intl.DateTimeFormat('ar-EG', { weekday: 'long', timeZone: 'UTC' }).format(d);
+    }
+
+    function renderWeather(data, fromCache, savedAt) {
+        var card = $('weather-card');
+        if (!data || !data.current) { card.hidden = true; return; }
+
+        var cur = data.current;
+        var info = weatherInfo(cur.weather_code);
+
+        $('weather-city').textContent = 'الطقس في ' + state.loc.label;
+        $('weather-updated').textContent = fromCache && savedAt
+            ? 'بدون اتصال — آخر تحديث ' + clockStr(savedAt, state.tz)
+            : 'آخر تحديث ' + clockStr(Date.now(), state.tz);
+
+        $('w-temp').textContent = Math.round(cur.temperature_2m);
+        $('w-icon').textContent = info[1];
+        $('w-desc-text').textContent = info[0];
+        $('w-meta').textContent = 'الإحساس ' + Math.round(cur.apparent_temperature) + '° · رطوبة ' +
+            Math.round(cur.relative_humidity_2m) + '% · رياح ' + Math.round(cur.wind_speed_10m) + ' كم/س';
+
+        var days = '';
+        if (data.daily && data.daily.time) {
+            for (var i = 0; i < data.daily.time.length && i < 3; i++) {
+                var di = weatherInfo(data.daily.weather_code[i]);
+                days += '<div class="w-day">' +
+                    '<div class="d-name">' + dayName(data.daily.time[i]) + '</div>' +
+                    '<span class="d-icon">' + di[1] + '</span>' +
+                    '<div class="d-temp">' + Math.round(data.daily.temperature_2m_max[i]) + '° <small>/ ' +
+                    Math.round(data.daily.temperature_2m_min[i]) + '°</small></div>' +
+                    '</div>';
+            }
+        }
+        $('w-days').innerHTML = days;
+        card.hidden = false;
+    }
+
+    function loadWeather() {
+        var loc = state.loc;
+        var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + loc.lat + '&longitude=' + loc.lon +
+            '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+            '&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=3';
+
+        return fetchJson(url, 15000).then(function (data) {
+            if (!data || !data.current) throw new Error('بيانات ناقصة');
+            saveLS(LS_WEATHER, { data: data, savedAt: Date.now() });
+            renderWeather(data, false);
+        }).catch(function () {
+            var cached = readLS(LS_WEATHER);
+            if (cached && cached.data) {
+                renderWeather(cached.data, true, cached.savedAt);
+            } else {
+                $('weather-card').hidden = true;
+            }
+        });
+    }
+
+    /* ---------- الموقع ---------- */
+
+    function normalizeLoc(raw) {
+        if (!raw || typeof raw.lat !== 'number' || typeof raw.lon !== 'number') return null;
+        return {
+            lat: raw.lat,
+            lon: raw.lon,
+            label: raw.label || 'موقعك',
+            country: raw.country || '',
+            cc: raw.cc || '',
+            tz: raw.tz || 'Africa/Cairo',
+            method: typeof raw.method === 'number' ? raw.method : methodForCountry(raw.cc)
         };
+    }
 
-        async function getTimes() {
-            try {
-                // ضبط مدينة بدر - القاهرة
-                const res = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5');
-                const data = await res.json();
-                prayers = data.data.timings;
-                document.getElementById('hijri-date').innerText = data.data.date.hijri.day + " " + data.data.date.hijri.month.ar;
-                render();
-                tick();
-            } catch(e) { console.error("Error loading times"); }
+    function methodForCountry(cc) {
+        return COUNTRY_METHOD[cc] || 3;
+    }
+
+    function setLocation(loc) {
+        state.loc = loc;
+        state.timings = null;
+        state.hijri = null;
+        state.prevNext = null;
+        saveLS(LS_LOC, loc);
+        applyLocUI();
+        refreshAll();
+    }
+
+    function applyLocUI() {
+        $('city-name').textContent = 'الأذان بتوقيت ' + state.loc.label;
+        var cs = $('country-select');
+        if (state.loc.cc) cs.value = state.loc.cc;
+        var ms = $('method-select');
+        ms.value = String(state.loc.method);
+        if (!ms.value) ms.value = '3';
+    }
+
+    function populateCountries() {
+        var html = '';
+        COUNTRIES.forEach(function (c) {
+            html += '<option value="' + c[0] + '">' + c[1] + '</option>';
+        });
+        $('country-select').innerHTML = html;
+    }
+
+    function populateMethods() {
+        var html = '';
+        METHODS.forEach(function (m) {
+            html += '<option value="' + m[0] + '">' + m[1] + '</option>';
+        });
+        $('method-select').innerHTML = html;
+    }
+
+    function searchCity() {
+        var q = $('city-input').value.trim();
+        var box = $('city-results');
+        if (q.length < 2) {
+            $('loc-note').textContent = 'اكتب حرفين على الأقل من اسم المدينة.';
+            return;
+        }
+        box.innerHTML = '';
+        $('loc-note').textContent = 'بندور…';
+
+        var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) +
+            '&count=10&language=ar&format=json';
+
+        fetchJson(url, 12000).then(function (data) {
+            var results = (data && data.results) ? data.results : [];
+            if (state.countryFilter) {
+                results = results.filter(function (r) { return r.country_code === state.countryFilter; });
+            }
+            if (!results.length) {
+                $('loc-note').textContent = 'مفيش نتائج. جرّب اسم تاني' +
+                    (state.countryFilter ? ' أو اختار "كل الدول".' : '.');
+                return;
+            }
+            $('loc-note').textContent = 'اختار المدينة الصح:';
+            results.slice(0, 8).forEach(function (r) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                var extra = [r.admin1, r.country].filter(Boolean).join('، ');
+                btn.textContent = r.name + (extra ? ' — ' + extra : '');
+                btn.addEventListener('click', function () {
+                    var loc = {
+                        lat: r.latitude,
+                        lon: r.longitude,
+                        label: r.name,
+                        country: r.country || '',
+                        cc: r.country_code || '',
+                        tz: r.timezone || 'Africa/Cairo',
+                        method: methodForCountry(r.country_code)
+                    };
+                    box.innerHTML = '';
+                    $('loc-note').textContent = 'تم اختيار ' + r.name + ' — طريقة الحساب اتظبطت تلقائيًا، وتقدر تغيّرها تحت.';
+                    $('city-input').value = '';
+                    setLocation(loc);
+                });
+                box.appendChild(btn);
+            });
+        }).catch(function () {
+            $('loc-note').textContent = 'تعذر البحث عن المدينة. اتأكد من اتصالك بالإنترنت.';
+        });
+    }
+
+    function reverseGeocode(lat, lon) {
+        var url = 'https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=' + lat +
+            '&longitude=' + lon + '&localityLanguage=ar';
+        return fetchJson(url, 10000).catch(function () { return null; });
+    }
+
+    function useMyLocation() {
+        $('loc-note').textContent = 'بنجيب موقعك…';
+        if (!navigator.geolocation) {
+            $('loc-note').textContent = 'المتصفح مش بيدعم تحديد الموقع. اختار مدينتك من البحث.';
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            var lat = pos.coords.latitude, lon = pos.coords.longitude;
+            var tz = 'Africa/Cairo';
+            try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (e) {}
+
+            reverseGeocode(lat, lon).then(function (geo) {
+                var label = (geo && (geo.city || geo.locality || geo.principalSubdivision)) || 'موقعك الحالي';
+                var cc = (geo && geo.countryCode) || '';
+                var loc = {
+                    lat: lat, lon: lon, label: label,
+                    country: (geo && geo.countryName) || '',
+                    cc: cc, tz: tz, method: methodForCountry(cc)
+                };
+                $('loc-note').textContent = 'تم استخدام موقعك: ' + label;
+                setLocation(loc);
+            });
+        }, function () {
+            $('loc-note').textContent = 'مقدرناش ناخد إذن الموقع، فهنفضل على ' + state.loc.label +
+                '. تقدر تختار مدينتك من البحث فوق.';
+        }, { timeout: 10000, maximumAge: 600000 });
+    }
+
+    /* ---------- التشغيل ---------- */
+
+    function refreshAll() {
+        loadTimes();
+        loadWeather();
+    }
+
+    function init() {
+        populateCountries();
+        populateMethods();
+
+        var saved = normalizeLoc(readLS(LS_LOC));
+        state.loc = saved || normalizeLoc(DEFAULT_LOC);
+        applyLocUI();
+
+        $('city-search-btn').addEventListener('click', searchCity);
+        $('city-input').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); searchCity(); }
+        });
+        $('geo-btn').addEventListener('click', useMyLocation);
+        $('country-select').addEventListener('change', function () {
+            state.countryFilter = this.value;
+        });
+        $('method-select').addEventListener('change', function () {
+            state.loc.method = Number(this.value) || 3;
+            saveLS(LS_LOC, state.loc);
+            loadTimes();
+        });
+        $('retry-btn').addEventListener('click', function () {
+            hideError();
+            refreshAll();
+        });
+
+        window.addEventListener('online', refreshAll);
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && state.dateKey && cityDateKey(state.tz) !== state.dateKey) refreshAll();
+        });
+
+        refreshAll();
+        setInterval(tick, 1000);
+
+        if (!saved) {
+            setTimeout(useMyLocation, 800);
         }
 
-        function render() {
-            const list = {Fajr:'الفجر', Dhuhr:'الظهر', Asr:'العصر', Maghrib:'المغرب', Isha:'العشاء'};
-            let h = '';
-            for(let k in list) {
-                h += `<div class="prayer-box" id="card-${k}"><div>${list[k]}</div><div style="font-weight:bold; font-size:1.2rem; color:var(--gold)">${prayers[k]}</div></div>`;
-            }
-            document.getElementById('prayer-list').innerHTML = h;
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js').catch(function () {});
+            });
         }
+    }
 
-        function tick() {
-            const now = new Date();
-            const keys = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-            let nextK = null, nextT = null;
-
-            for(let k of keys) {
-                let [hh, mm] = prayers[k].split(':');
-                let d = new Date(); d.setHours(hh, mm, 0);
-                if(d > now) { nextK = k; nextT = d; break; }
-            }
-
-            if(!nextK) {
-                nextK = 'Fajr';
-                let [hh, mm] = prayers['Fajr'].split(':');
-                nextT = new Date(); nextT.setDate(nextT.getDate()+1); nextT.setHours(hh, mm, 0);
-            }
-
-            document.querySelectorAll('.prayer-box').forEach(b => b.classList.remove('active'));
-            document.getElementById('card-'+nextK).classList.add('active');
-
-            const diff = nextT - now;
-            const h = Math.floor(diff/3600000);
-            const m = Math.floor((diff%3600000)/60000);
-            const s = Math.floor((diff%60000)/1000);
-            document.getElementById('countdown').innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-            document.getElementById('next-prayer-text').innerText = "باقي على صلاة " + {Fajr:'الفجر', Dhuhr:'الظهر', Asr:'العصر', Maghrib:'المغرب', Isha:'العشاء'}[nextK];
-
-            if(diff <= 1000 && diff > 0 && audioEnabled) {
-                if(nextK === 'Maghrib') {
-                    document.getElementById('sound-cannon').play();
-                    setTimeout(() => document.getElementById('sound-azan').play(), 3000);
-                } else {
-                    document.getElementById('sound-azan').play();
-                }
-            }
-            setTimeout(tick, 1000);
-        }
-        getTimes();
-    </script>
+    init();
+})();
+</script>
 </body>
-
 </html>
-
